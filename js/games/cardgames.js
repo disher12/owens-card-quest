@@ -123,15 +123,18 @@ function playWar() {
 
 // =================== 🧠 MEMORY MATCH (vs. the computer) ===================
 const MM_PAIRS = 8, MM_CPU_MEMORY = 0.55; // chance the computer remembers a card it sees
+const MM_SYMBOLS = [["🏀", "Basketball"], ["🏈", "Football"], ["⚾", "Baseball"], ["⚽", "Soccer ball"], ["🎾", "Tennis"], ["🏐", "Volleyball"],
+  ["🏒", "Hockey stick"], ["🥅", "Goal net"], ["🏆", "Trophy"], ["👟", "Sneaker"], ["🧢", "Cap"], ["🧤", "Glove"], ["🥊", "Boxing glove"],
+  ["🏓", "Ping pong"], ["⛳", "Golf"], ["🛹", "Skateboard"], ["🥇", "Gold medal"], ["🏉", "Rugby ball"], ["⛸️", "Ice skate"], ["🎳", "Bowling"]];
+const mmSym = ([e, name]) => `<div class="mm-sym"><span>${e}</span><small>${name}</small></div>`;
 function mmFace(pl) {
   const t = LEAGUE.teams[pl.teamId];
   return `<div class="mm-face" style="--c1:${t.c1};--c2:${t.c2}"><b>${initials(pl.name)}</b><span>${esc(pl.name.split(" ").slice(1).join(" "))}</span><i>${"★".repeat(pl.stars)}</i></div>`;
 }
 function playMemoryMatch() {
   if (!arcadeStart("memmatch")) return;
-  // the faces come from your own cards first, then random league players
-  const ids = [...new Set(gp().cards.slice().sort((a, b) => b.value - a.value).map((c) => c.playerId))].slice(0, MM_PAIRS);
-  while (ids.length < MM_PAIRS) { const id = ri(0, LEAGUE.players.length - 1); if (!ids.includes(id)) ids.push(id); }
+  // 8 sports pictures, picked from a bigger set so every game looks a little different
+  const ids = shuffle(MM_SYMBOLS).slice(0, MM_PAIRS);
   GS = { tiles: shuffle([...ids, ...ids]).map((pid) => ({ pid, open: false, gone: false, who: "" })), flipped: [], turn: "me", busy: false, me: 0, cpu: 0, mem: new Map() };
   openGameScreen("🧠 Memory Match", () => GS.done || confirm("Quit this game?"));
   const see = (i) => { if (Math.random() < MM_CPU_MEMORY) GS.mem.set(i, GS.tiles[i].pid); };
@@ -139,8 +142,8 @@ function playMemoryMatch() {
     gsStatus(`<span>You ${GS.me}</span><span>🤖 ${GS.cpu}</span>`);
     gsBody(`<div class="mm">
       <div class="hl-msg">${msg || (GS.turn === "me" ? "Your turn: flip 2 cards" : "🤖 Computer's turn...")}</div>
-      <div class="mm-grid">${GS.tiles.map((t, i) => `<button class="mm-tile ${t.open || t.gone ? "open" : ""} ${t.gone ? "gone " + t.who : ""}" data-i="${i}">${t.open || t.gone ? mmFace(LEAGUE.players[t.pid]) : "🏀"}</button>`).join("")}</div>
-      <div class="muted center">Find more pairs than the computer to win ${coin} ${GAME_PAY.memmatch.win}. Match a pair and you go again. The computer remembers some cards, so watch closely!</div>
+      <div class="mm-grid">${GS.tiles.map((t, i) => `<button class="mm-tile ${t.open || t.gone ? "open" : ""} ${t.gone ? "gone " + t.who : ""}" data-i="${i}">${t.open || t.gone ? mmSym(t.pid) : "❓"}</button>`).join("")}</div>
+      <div class="muted center">Find more matching pairs than the computer to win ${coin} ${GAME_PAY.memmatch.win}. Match a pair and you go again. The computer remembers some cards, so watch closely!</div>
     </div>`);
     $("gs-body").querySelectorAll(".mm-tile").forEach((b) => b.onclick = () => tap(+b.dataset.i));
   };
@@ -165,10 +168,11 @@ function playMemoryMatch() {
     const t = GS.tiles[i];
     if (GS.turn !== "me" || GS.busy || t.open || t.gone || GS.done) return;
     open(i); draw();
-    if (GS.flipped.length === 2) { GS.busy = true; setTimeout(() => { GS.busy = false; resolve("me"); }, 1000); }
+    if (GS.flipped.length === 2) { GS.busy = true; setTimeout(() => { if (GS !== S) return; GS.busy = false; resolve("me"); }, 1000); }
   };
+  const S = GS;
   const cpuTurn = () => {
-    if (GS.done) return;
+    if (GS !== S || GS.done) return;
     const live = (i) => !GS.tiles[i].gone;
     const known = [...GS.mem.entries()].filter(([i]) => live(i));
     const unknown = GS.tiles.map((_, i) => i).filter((i) => live(i) && !GS.mem.has(i));
@@ -182,7 +186,7 @@ function playMemoryMatch() {
       b = mate ? mate[0] : rest.length ? pick(rest) : pick(GS.tiles.map((_, i) => i).filter((i) => live(i) && i !== a));
     }
     open(a); draw();
-    setTimeout(() => { if (GS.done) return; open(b); draw(); setTimeout(() => resolve("cpu"), 1000); }, 700);
+    setTimeout(() => { if (GS !== S || GS.done) return; open(b); draw(); setTimeout(() => GS === S && resolve("cpu"), 1000); }, 700);
   };
   draw();
 }
@@ -364,6 +368,6 @@ function startBattle(mine) {
 }
 
 registerGame({ id: "war", name: "War", kind: "Cards", ico: "⚔️", desc: "Flip against the computer. The higher card wins. Pure luck!", play: playWar });
-registerGame({ id: "memmatch", name: "Memory Match", kind: "Cards", ico: "🧠", desc: "Find pairs of your players before the computer does.", play: playMemoryMatch });
+registerGame({ id: "memmatch", name: "Memory Match", kind: "Cards", ico: "🧠", desc: "Find the matching sports pictures before the computer does.", play: playMemoryMatch });
 registerGame({ id: "solitaire", name: "Solitaire", kind: "Cards", ico: "🂡", desc: "The classic. Tap a card to move it. Clear the board to win.", play: playSolitaire });
 registerGame({ id: "battle", name: "Card Battle", kind: "Cards", ico: "🏀", desc: "Pick 3 of YOUR cards and beat the computer in Points, Rebounds and Assists.", play: playCardBattle });
