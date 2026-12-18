@@ -6,27 +6,30 @@
 // ---------- PAY TABLE: adjust payouts here ----------
 // perQ:     O-Bucks for each right answer at level 1 (level 5 pays x3, see LEVEL_PAY)
 // count:    questions in a round
-// tickets:  tickets for a good round (60%+ right). A so-so round (30%+) gets 1.
+// tickets:  tickets for a good round (60%+ right). A so-so round (30%+) gets SOSO_TICKETS.
 const GAME_PAY = {
-  boxscore:  { perQ: 4,   count: 5,  tickets: 3 },   // word problems pay the most
-  scouting:  { perQ: 2.5, count: 6,  tickets: 3 },   // reading
-  codes:     { perQ: 2.7, count: 5,  tickets: 2 },
-  map:       { perQ: 2,   count: 6,  tickets: 2 },
-  shotclock: { perQ: 1,   count: 10, tickets: 2 },
-  cashier:   { perQ: 2,   count: 5,  tickets: 2 },
-  rocket:    { perQ: 1.7, count: 6,  tickets: 2 },
-  spelling:  { perQ: 1,   count: 8,  tickets: 2 },
-  wordfind:  { perWord: 0.6, finish: 3, tickets: 1 }, // per word found + finish bonus (x level pay)
-  escape:    { perLock: 12, escapeBonus: 40, tickets: 4, weeklyGoldenPack: true },
-  // Arcade (cost tickets, pay O-Bucks)
-  freethrow: { cost: 1, perMake: 1, streakBonus: 1, swish: 1 },
-  threept:   { cost: 1, perPoint: 0.8 },
-  higherlower:{ cost: 1, perStreak: 0.5 },          // right guess #n pays n x 0.5 (1st 0.5, 5th 2.5, 10th 5)
-  numberhunt:{ cost: 1, par: 20, fastBonus: 5 },    // pays (20 - guesses), +5 if under 30 seconds
-  memory:    { cost: 1, perLevel: 0.5 },            // finishing a sequence of length n pays n x 0.5
-  wheel:     { cost: 5, one: 500, two: 250 },       // pick 1 number (1 in 10) or 2 numbers (2 in 10)
-  trivia:    { cost: 1, perRight: 1, speedBonus: 1 },// 10 questions, up to +1 more for answering fast
+  // Learn & Puzzle: a level-1 round with most answers right pays about 100.
+  // Higher levels pay more (level 3 about 200, level 5 about 300), plus the Challenge question.
+  boxscore:  { perQ: 30,  count: 5,  tickets: 6 },   // word problems pay the most
+  scouting:  { perQ: 24,  count: 6,  tickets: 6 },   // reading
+  codes:     { perQ: 25,  count: 5,  tickets: 4 },
+  map:       { perQ: 20,  count: 6,  tickets: 4 },
+  shotclock: { perQ: 12,  count: 10, tickets: 4 },
+  cashier:   { perQ: 24,  count: 5,  tickets: 4 },
+  rocket:    { perQ: 20,  count: 6,  tickets: 4 },
+  spelling:  { perQ: 15,  count: 8,  tickets: 4 },
+  wordfind:  { perWord: 8, finish: 45, tickets: 2 }, // per word found + finish bonus (x level pay)
+  escape:    { perLock: 50, escapeBonus: 150, tickets: 8, weeklyGoldenPack: true },
+  // Arcade (cost tickets, pay O-Bucks). A typical play pays about 100; a great one pays 250+.
+  freethrow: { cost: 1, perMake: 10, streakBonus: 10, swish: 10, perfect: 100 }, // perfect = all 10 made
+  threept:   { cost: 1, perPoint: 8 },                // 30 points max = 240
+  higherlower:{ cost: 1, perStreak: 12 },             // right guess #n pays n x 12 (1st 12, 5th 60, 10th 120)
+  numberhunt:{ cost: 1, par: 25, perGuess: 10, fastSecs: 45, fastBonus: 50 }, // (25 - guesses) x 10, +50 if fast
+  memory:    { cost: 1, perLevel: 8 },                // finishing a pattern of length n pays n x 8
+  wheel:     { cost: 1, one: 1000, two: 500 },        // pick 1 number (1 in 10) or 2 numbers (2 in 10)
+  trivia:    { cost: 1, perRight: 10, speedBonus: 10, perfect: 100 }, // +up to 10 for speed, +100 for 10/10
 };
+const SOSO_TICKETS = 2; // tickets for a so-so round (30%+ right)
 // Golden Packs (can't be bought): every GOLDEN_EVERY good rounds in each Learn & Puzzle game,
 // plus the first time you reach level 5 in a game.
 const GOLDEN_EVERY = 10;
@@ -362,7 +365,7 @@ function finishQuiz() {
   GS.done = true;
   const st = gameState(GS.game.id);
   const pct = GS.score / GS.count;
-  let tix = pct >= 0.6 ? GS.pay.tickets : pct >= 0.3 ? 1 : 0;
+  let tix = pct >= 0.6 ? GS.pay.tickets : pct >= 0.3 ? SOSO_TICKETS : 0;
   if (tix) payTickets(tix);
   st.plays++;
   st.best = Math.max(st.best, Math.round(pct * 100));

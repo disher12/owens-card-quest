@@ -93,7 +93,9 @@ function playFreeThrow() {
     }, 900);
   });
   GS.cleanup = () => { M.stop(); unbind(); };
-  function end() { GS.cleanup(); GS.cleanup = null; arcadeEnd("freethrow", { ico: "🎯", text: `${GS.score} of ${SHOTS} free throws!` }, GS.earned, [GS.score >= 9 ? "Ice cold! 🧊" : GS.score >= 6 ? "Nice shooting!" : "Keep practicing your timing!"], playFreeThrow); }
+  function end() { GS.cleanup(); GS.cleanup = null;
+    if (GS.score === SHOTS) { GS.earned = r2(GS.earned + payBucks(pay.perfect, "freethrow")); confetti(120, "#ffc531"); }
+    arcadeEnd("freethrow", { ico: "🎯", text: `${GS.score} of ${SHOTS} free throws!` }, GS.earned, [GS.score === SHOTS ? `PERFECT! +${pay.perfect} bonus 🧊` : GS.score >= 9 ? "Ice cold! 🧊" : GS.score >= 6 ? "Nice shooting!" : "Keep practicing your timing!"], playFreeThrow); }
 }
 registerGame({ id: "freethrow", name: "Free Throw Frenzy", kind: "Arcade", ico: "🎯", desc: "Stop the meter in the green. Streaks shrink the zone and pay more.", play: playFreeThrow });
 
@@ -221,7 +223,7 @@ function playNumberHunt() {
   };
   const win = () => {
     const secs = Math.round((Date.now() - GS.t0) / 1000);
-    const pts = Math.max(0, pay.par - GS.guesses) + (secs < 30 ? pay.fastBonus : 0);
+    const pts = Math.max(0, pay.par - GS.guesses) * pay.perGuess + (secs < pay.fastSecs ? pay.fastBonus : 0);
     GS.score = pts;
     const got = payBucks(pts, "numberhunt");
     confetti(60, "#ffc531"); cha();
@@ -289,7 +291,7 @@ function playWheel() {
       <div class="hl-msg">Pick <b>1 number</b> to win ${coin} <b>${pay.one}</b>, or <b>2 numbers</b> to win ${coin} <b>${pay.two}</b>.</div>
       <div class="wh-nums">${Array.from({ length: 10 }, (_, i) => `<button class="wh-n ${GS.picks.includes(i + 1) ? "on" : ""}" data-n="${i + 1}">${i + 1}</button>`).join("")}</div>
       <div class="btn-row center"><button class="btn big" id="wh-spin" ${GS.picks.length ? "" : "disabled"}>Spin! (🎟️ ${pay.cost})</button></div>
-      <div class="muted center">Costs ${pay.cost} tickets. It's pure luck: 1 number = 1 in 10 chance, 2 numbers = 2 in 10.</div>
+      <div class="muted center">Costs ${pay.cost} ticket${pay.cost === 1 ? "" : "s"}. It's pure luck: 1 number = 1 in 10 chance, 2 numbers = 2 in 10.</div>
     </div>`);
     $("gs-body").querySelectorAll(".wh-n").forEach((b) => b.onclick = () => {
       const n = +b.dataset.n;

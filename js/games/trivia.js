@@ -90,7 +90,8 @@ function playTrivia(topicKey) {
   GS = { i: 0, score: 0, earned: 0, qs: shuffle(T.qs).slice(0, N) };
   openGameScreen(`${T.ico} ${T.name} Trivia`, () => GS.done || confirm("Quit? You keep what you've won."));
   const ask = () => {
-    if (GS.i >= N) return arcadeEnd("trivia", { ico: T.ico, text: `${GS.score} of ${N} right!` }, GS.earned, [GS.score >= 9 ? "True superfan! 🏆" : GS.score >= 6 ? "Nice job!" : "Time for a movie marathon? 🍿"], () => playTrivia(topicKey));
+    if (GS.i >= N && GS.score === N && !GS.bonus) { GS.bonus = true; GS.earned = r2(GS.earned + payBucks(pay.perfect, "trivia")); confetti(120, "#ffc531"); }
+    if (GS.i >= N) return arcadeEnd("trivia", { ico: T.ico, text: `${GS.score} of ${N} right!` }, GS.earned, [GS.score === N ? `PERFECT! +${pay.perfect} bonus 🏆` : GS.score >= 9 ? "True superfan! 🏆" : GS.score >= 6 ? "Nice job!" : "Time for a movie marathon? 🍿"], () => playTrivia(topicKey));
     const [q, right, ...wrong] = GS.qs[GS.i];
     const choices = shuffle([right, ...wrong]);
     const t0 = performance.now();
@@ -131,7 +132,7 @@ function playTrivia(topicKey) {
 }
 function pickTriviaTopic() {
   const pay = GAME_PAY.trivia;
-  openModal(`<h2>🎬 Movie Trivia</h2><div class="muted">10 questions, 15 seconds each. Faster answers pay more. Costs 🎟️ ${pay.cost}.</div>
+  openModal(`<h2>🎬 Movie Trivia</h2><div class="muted">10 questions, 15 seconds each. Faster answers pay more, and 10/10 pays a ${coin} ${pay.perfect} bonus. Costs 🎟️ ${pay.cost}.</div>
     <div class="trivia-topics">${Object.entries(TRIVIA).map(([k, t]) => `<button class="trivia-topic" data-t="${k}" style="--tc:${t.color}"><span>${t.ico}</span><b>${t.name}</b></button>`).join("")}</div>
     <div class="modal-actions"><button class="btn btn-ghost" id="tv-close">Back</button></div>`);
   $("gen-modal-box").querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { closeModals(); playTrivia(b.dataset.t); });
