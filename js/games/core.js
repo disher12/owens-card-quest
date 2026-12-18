@@ -28,6 +28,11 @@ const GAME_PAY = {
   memory:    { cost: 1, perLevel: 8 },                // finishing a pattern of length n pays n x 8
   wheel:     { cost: 1, one: 1000, two: 500 },        // pick 1 number (1 in 10) or 2 numbers (2 in 10)
   trivia:    { cost: 1, perRight: 10, speedBonus: 10, perfect: 100 }, // +up to 10 for speed, +100 for 10/10
+  // Card Games (cost tickets, pay only for a WIN; a tie gives the ticket back)
+  war:       { cost: 1, win: 500 },
+  memmatch:  { cost: 1, win: 500 },
+  solitaire: { cost: 1, win: 500 },
+  battle:    { cost: 1, win: 500 },
 };
 const SOSO_TICKETS = 2; // tickets for a so-so round (30%+ right)
 // Golden Packs (can't be bought): every GOLDEN_EVERY good rounds in each Learn & Puzzle game,
@@ -145,6 +150,7 @@ function levelFiveCheck(id) {
 let GS = null; // current game session
 function openGameScreen(title, onQuit) {
   hush();
+  $("gs-body").onclick = null; // Solitaire listens on the whole board
   $("game-screen").classList.remove("hidden");
   document.body.classList.add("no-scroll");
   $("gs-title").innerHTML = title;
@@ -432,15 +438,16 @@ function registerGame(g) { GAMES.push(g); }
 function renderGames() {
   const p = gp();
   const ORDER = ["boxscore", "scouting", "codes", "escape", "map", "shotclock", "cashier", "rocket", "spelling", "wordfind"];
-  const learn = GAMES.filter((g) => g.kind !== "Arcade").sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)), arcade = GAMES.filter((g) => g.kind === "Arcade");
+  const learn = GAMES.filter((g) => g.kind !== "Arcade" && g.kind !== "Cards").sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)), arcade = GAMES.filter((g) => g.kind === "Arcade"), cards = GAMES.filter((g) => g.kind === "Cards");
   const tile = (g) => {
     const st = gameState(g.id);
     const pay = GAME_PAY[g.id];
     let foot;
-    if (g.kind === "Arcade") foot = `<span class="gt-cost ${p.tickets < pay.cost ? "no" : ""}">🎟️ ${pay.cost} to play</span>`;
+    if (g.kind === "Cards") foot = `<span class="gt-cost ${p.tickets < pay.cost ? "no" : ""}">🎟️ ${pay.cost} to play</span><span class="gt-pay">🏆 Win ${pay.win}</span>`;
+    else if (g.kind === "Arcade") foot = `<span class="gt-cost ${p.tickets < pay.cost ? "no" : ""}">🎟️ ${pay.cost} to play</span>`;
     else if (g.id === "escape") foot = `<span class="gt-cost">${escapeWeekNote()}</span>`;
     else foot = `<span class="gt-lv">Lv ${st.level}</span><span class="gt-pay">🎟️ ${pay.tickets}</span><span title="Good rounds toward a free Golden Pack">🎁 ${(st.good || 0) % GOLDEN_EVERY}/${GOLDEN_EVERY}</span>`;
-    return `<button class="game-tile ${g.kind === "Arcade" ? "arcade" : g.kind === "Puzzle" ? "puzzle" : "learn"} ${g.star ? "starred" : ""}" data-g="${g.id}">
+    return `<button class="game-tile ${g.kind === "Cards" ? "arcade cardg" : g.kind === "Arcade" ? "arcade" : g.kind === "Puzzle" ? "puzzle" : "learn"} ${g.star ? "starred" : ""}" data-g="${g.id}">
       ${g.star ? `<span class="gt-star">${g.star}</span>` : ""}
       <div class="game-ico">${g.ico}</div>
       <div class="game-kind">${g.kind}</div>
@@ -458,13 +465,15 @@ function renderGames() {
     <h2 class="games-sec">📚 Learn & Puzzle <span class="muted">earn O-Bucks + 🎟️ tickets</span></h2>
     <div class="games-grid-inner">${learn.map(tile).join("")}</div>
     <h2 class="games-sec">🎮 Arcade <span class="muted">costs 🎟️, pays O-Bucks</span></h2>
-    <div class="games-grid-inner">${arcade.map(tile).join("")}</div>`;
+    <div class="games-grid-inner">${arcade.map(tile).join("")}</div>
+    <h2 class="games-sec">🃏 Card Games <span class="muted">beat the computer, win ${coin} 500</span></h2>
+    <div class="games-grid-inner">${cards.map(tile).join("")}</div>`;
   $("games-grid").querySelectorAll("[data-g]").forEach((b) => b.onclick = () => launchGame(b.dataset.g));
   $("gh-band").onclick = openBandPicker;
 }
 function launchGame(id) {
   const g = GAMES.find((x) => x.id === id);
-  if (g.kind === "Arcade") {
+  if (g.kind === "Arcade" || g.kind === "Cards") {
     const cost = GAME_PAY[id].cost;
     if (gp().tickets < cost) { toast("You need a 🎟️ ticket. Play a Learn game to earn some!"); return; }
     return g.play();

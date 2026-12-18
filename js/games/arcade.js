@@ -322,4 +322,4 @@ function playWheel() {
   };
   draw();
 }
-registerGame({ id: "wheel", name: "Spin the Wheel", kind: "Arcade", ico: "🎡", desc: "Pick 1 or 2 numbers from 1 to 10. Win up to 500 O-Bucks!", play: playWheel });
+registerGame({ id: "wheel", name: "Spin the Wheel", kind: "Arcade", ico: "🎡", desc: "Pick 1 or 2 numbers from 1 to 10. Win up to 1,000 O-Bucks!", play: playWheel });
