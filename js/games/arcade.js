@@ -144,10 +144,10 @@ registerGame({ id: "threept", name: "3-Point Contest", kind: "Arcade", ico: "�
 // =================== 🃏 HIGH-LOW (standard deck of cards) ===================
 const SUITS = [["♠", "black"], ["♥", "red"], ["♦", "red"], ["♣", "black"]];
 const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]; // Ace is low (1), King is high (13)
-function playingCard(c, hidden = false) {
-  if (hidden) return `<div class="pc back"><span>🏀</span></div>`;
+function playingCard(c, hidden = false, cls = "") {
+  if (hidden) return `<div class="pc back ${cls}"><span>🏀</span></div>`;
   const [s, col] = SUITS[c.s];
-  return `<div class="pc ${col}"><div class="pc-c">${RANKS[c.r]}<br>${s}</div><div class="pc-mid">${s}</div><div class="pc-c br">${RANKS[c.r]}<br>${s}</div></div>`;
+  return `<div class="pc ${col} ${cls}"><div class="pc-c">${RANKS[c.r]}<br>${s}</div><div class="pc-mid">${s}</div><div class="pc-c br">${RANKS[c.r]}<br>${s}</div></div>`;
 }
 function playHighLow() {
   if (!arcadeStart("higherlower")) return;

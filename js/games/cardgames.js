@@ -22,47 +22,103 @@ const freshDeck = () => shuffle(Array.from({ length: 52 }, (_, i) => ({ r: i % 1
 const isRed = (c) => SUITS[c.s][1] === "red";
 
 // =================== ⚔️ WAR ===================
+// Each flip: the higher card wins both (Aces high). On a tie it's WAR: the game stops,
+// each side lays 3 cards face down plus a war card, and you tap to reveal the war card.
+// A tie on the war card means another war. The winner takes every card, and the
+// face-down cards flip over so you can see what you won (Aces glow!).
 function playWar() {
   if (!arcadeStart("war")) return;
-  const val = (c) => (c.r === 0 ? 14 : c.r + 1); // Aces are high in War
+  const val = (c) => (c.r === 0 ? 14 : c.r + 1);
   const deck = freshDeck();
-  GS = { me: deck.slice(0, 26), cpu: deck.slice(26), myWon: 0, cpuWon: 0 };
+  GS = { me: deck.slice(0, 26), cpu: deck.slice(26), myWon: 0, cpuWon: 0, pot: { me: [], cpu: [] }, phase: "ready", msg: "", winner: "", wars: 0 };
   openGameScreen("⚔️ War", () => GS.done || confirm("Quit this game?"));
-  const draw = (mine, theirs, msg) => {
-    gsStatus(`<span>You ${GS.myWon}</span><span>🤖 ${GS.cpuWon}</span><span>🂠 ${GS.me.length} left</span>`);
-    gsBody(`<div class="war">
-      <div class="war-side"><div class="muted">🤖 Computer · won <b>${GS.cpuWon}</b> cards</div>${playingCard(theirs, !theirs)}</div>
-      <div class="hl-msg">${msg || "Flip! The higher card wins both. Aces are high."}</div>
-      <div class="war-side">${playingCard(mine, !mine)}<div class="muted">🙂 You · won <b>${GS.myWon}</b> cards</div></div>
-      <div class="btn-row center"><button class="btn big" id="war-flip">Flip</button><button class="btn btn-ghost" id="war-fast">Flip to the end ⏩</button></div>
-      <div class="muted center">Win more cards than the computer by the end of the deck to win ${coin} ${GAME_PAY.war.win}.</div>
-    </div>`);
-    $("war-flip").onclick = () => flip();
-    $("war-fast").onclick = () => { let last; while (GS.me.length) last = flip(true); draw(last.a, last.b, last.msg); setTimeout(finish, 900); };
+
+  // one side's cards on the table: small overlapping cards, the newest one big
+  const side = (who) => {
+    const pot = GS.pot[who];
+    if (!pot.length) return `<div class="war-row">${playingCard(null, true)}</div>`;
+    const won = GS.winner === who;
+    return `<div class="war-row ${pot.length > 1 ? "has-war" : ""}">${pot.map((x, i) => {
+      const last = i === pot.length - 1;
+      const cls = `${last ? "" : "mini"} ${x.down ? "was-down" : ""} ${won && x.c.r === 0 && GS.phase === "ready" ? "ace-win" : ""}`;
+      return playingCard(x.c, x.hidden, cls);
+    }).join("")}</div>`;
   };
-  const flip = (quiet) => {
-    if (GS.done || !GS.me.length) return;
-    let pot = 0, wars = 0, a, b, msg;
-    for (;;) {
-      a = GS.me.pop(); b = GS.cpu.pop(); pot += 2;
-      if (val(a) !== val(b)) {
-        if (val(a) > val(b)) { GS.myWon += pot; msg = `✅ You win ${pot} cards!`; } else { GS.cpuWon += pot; msg = `❌ Computer wins ${pot} cards.`; }
-        break;
+  const draw = () => {
+    gsStatus(`<span>You ${GS.myWon}</span><span>🤖 ${GS.cpuWon}</span><span>🂠 ${GS.me.length} left</span>`);
+    const war = GS.phase === "war", over = !GS.me.length && GS.phase === "ready";
+    gsBody(`<div class="war ${war ? "at-war" : ""}">
+      <div class="war-who">🤖 Computer · won <b>${GS.cpuWon}</b></div>
+      ${side("cpu")}
+      <div class="hl-msg war-msg"><span>${GS.msg || "Tap Flip! The higher card wins both. Aces are high."}</span></div>
+      ${side("me")}
+      <div class="war-who">🙂 You · won <b>${GS.myWon}</b></div>
+      <div class="war-btns">${war
+        ? `<button class="btn big war-go" id="war-reveal">⚔️ Flip the war card!</button>`
+        : `<button class="btn big" id="war-flip" ${over ? "disabled" : ""}>Flip</button><button class="btn btn-ghost" id="war-fast" ${over ? "disabled" : ""}>Fast ⏩</button>`}</div>
+      <div class="muted center">${war ? "3 cards face down each, then the war card decides it. The winner takes them all!" : `Win more cards than the computer by the end of the deck to win ${coin} ${GAME_PAY.war.win}. Fast ⏩ flips quickly and stops at every war.`}</div>
+    </div>`);
+    if (war) $("war-reveal").onclick = reveal;
+    else { $("war-flip").onclick = () => { flipOnce(); after(); }; $("war-fast").onclick = fast; }
+  };
+  // decide the newest face-up pair
+  const settle = () => {
+    const a = GS.pot.me[GS.pot.me.length - 1].c, b = GS.pot.cpu[GS.pot.cpu.length - 1].c;
+    const total = GS.pot.me.length + GS.pot.cpu.length;
+    if (val(a) === val(b)) {
+      GS.wars++;
+      if (!GS.me.length) { // out of cards: split what's on the table
+        GS.myWon += total / 2; GS.cpuWon += total / 2; GS.phase = "ready"; GS.winner = "";
+        GS.msg = `Another tie, but there are no cards left, so you split the ${total} cards.`;
+        return;
       }
-      wars++;
-      if (!GS.me.length) { GS.myWon += pot / 2; GS.cpuWon += pot / 2; msg = "Tie at the very end, so you split them."; break; }
-      const n = Math.min(3, GS.me.length - 1); // WAR: up to 3 cards face down, then flip again
-      for (let k = 0; k < n; k++) { GS.me.pop(); GS.cpu.pop(); pot += 2; }
+      const n = Math.min(3, GS.me.length - 1);
+      for (let k = 0; k < n; k++) { GS.pot.me.push({ c: GS.me.pop(), hidden: true, down: true }); GS.pot.cpu.push({ c: GS.cpu.pop(), hidden: true, down: true }); }
+      GS.pot.me.push({ c: GS.me.pop(), hidden: true }); GS.pot.cpu.push({ c: GS.cpu.pop(), hidden: true });
+      GS.phase = "war"; GS.winner = "";
+      GS.msg = `⚔️ ${GS.wars > 1 ? "DOUBLE WAR!" : "WAR!"} It's a tie: <b>${RANKS[a.r]}</b> vs <b>${RANKS[b.r]}</b>`;
+      return;
     }
-    if (wars) msg = `⚔️ ${"WAR! ".repeat(wars)}${msg}`;
-    if (quiet) return { a, b, msg };
-    wars ? beep(220, 0.3, "square", 0.05) : tick();
-    draw(a, b, msg);
-    if (!GS.me.length) { $("war-flip").disabled = $("war-fast").disabled = true; setTimeout(finish, 1200); }
+    const meWins = val(a) > val(b), who = meWins ? "me" : "cpu";
+    [...GS.pot.me, ...GS.pot.cpu].forEach((x) => { x.hidden = false; }); // show what was face down
+    if (meWins) GS.myWon += total; else GS.cpuWon += total;
+    const aces = GS.pot[meWins ? "me" : "cpu"].concat(GS.pot[meWins ? "cpu" : "me"]).filter((x) => x.c.r === 0).length;
+    GS.winner = who; GS.phase = "ready";
+    if (GS.wars) GS.msg = meWins ? `🎉 You WIN the war and all <b>${total}</b> cards!${aces ? ` Including ${aces === 1 ? "an Ace" : aces + " Aces"}! 🅰️` : ""}` : `😬 The computer wins the war and all <b>${total}</b> cards.`;
+    else GS.msg = meWins ? `✅ You win! ${RANKS[a.r]} beats ${RANKS[b.r]}` : `❌ Computer wins. ${RANKS[b.r]} beats ${RANKS[a.r]}`;
+    GS.lastWar = GS.wars; GS.wars = 0;
+  };
+  const flipOnce = () => {
+    if (GS.done || GS.phase !== "ready" || !GS.me.length) return;
+    GS.pot = { me: [{ c: GS.me.pop() }], cpu: [{ c: GS.cpu.pop() }] };
+    settle();
+  };
+  const reveal = () => {
+    GS.pot.me[GS.pot.me.length - 1].hidden = false; GS.pot.cpu[GS.pot.cpu.length - 1].hidden = false;
+    settle(); after();
+  };
+  const sound = () => {
+    if (GS.phase === "war") return beep(220, 0.35, "square", 0.06);
+    if (GS.lastWar) { GS.winner === "me" ? (fanfare(3), confetti(60, "#ffc531")) : beep(150, 0.4, "sawtooth", 0.05); GS.lastWar = 0; return; }
+    tick();
+  };
+  const after = () => {
+    sound(); draw();
+    if (!GS.me.length && GS.phase === "ready") setTimeout(finish, 1600);
+  };
+  const fast = () => { // flip quickly, but stop at every war so you can see it
+    $("war-fast").disabled = $("war-flip").disabled = true;
+    const step = () => {
+      if (GS.done) return;
+      flipOnce(); tick(); draw();
+      if (GS.phase === "war" || !GS.me.length) return after();
+      setTimeout(step, 140);
+    };
+    step();
   };
   const finish = () => cardEnd("war", GS.myWon > GS.cpuWon ? "win" : GS.myWon < GS.cpuWon ? "lose" : "tie",
-    [`You won ${GS.myWon} cards. The computer won ${GS.cpuWon}.`, "War is all luck. Every game is a fresh coin flip!"], playWar);
-  draw(null, null);
+    [`You won ${GS.myWon} cards. The computer won ${GS.cpuWon}.`, "War is all luck. Every game is a fresh start!"], playWar);
+  draw();
 }
 
 // =================== 🧠 MEMORY MATCH (vs. the computer) ===================

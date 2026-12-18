@@ -886,3 +886,22 @@ main { max-width: 1100px; margin: 0 auto; padding: 18px; }
 
 /* keep the last row of every page above the bottom tab bar (iPad home bar included) */
 main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+
+/* War: the table */
+.war { gap: 6px; }
+.war-who { font-size: 14px; color: var(--muted); }
+.war-row { display: flex; align-items: center; justify-content: center; min-height: 168px; max-width: 100%; overflow-x: auto; padding: 4px 8px; }
+.war-row .pc.mini { width: 58px; height: 82px; border-radius: 8px; margin-right: -26px; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
+.war-row .pc.mini .pc-c { font-size: 12px; top: 4px; left: 5px; }
+.war-row .pc.mini .pc-c.br { display: none; }
+.war-row .pc.mini .pc-mid { font-size: 26px; }
+.war-row .pc.mini.back { border-width: 2px; font-size: 18px; }
+.war-row.has-war .pc:not(.mini) { margin-left: 34px; }
+.war-row .pc.was-down:not(.back) { outline: 2px dashed rgba(255,255,255,.6); outline-offset: -5px; }
+.war-row .pc.ace-win { box-shadow: 0 0 0 3px #ffc531, 0 0 22px #ffc531; transform: translateY(-6px); z-index: 1; }
+.war-msg { min-height: 2.6em; display: grid; place-items: center; }
+.war.at-war .war-msg { color: #f87171; font-size: 22px; animation: pop .3s; }
+.war-btns { display: flex; gap: 10px; justify-content: center; position: sticky; bottom: 0; padding: 8px 0; background: linear-gradient(transparent, var(--bg) 35%); width: 100%; }
+.war-go { background: linear-gradient(180deg, #ef4444, #b91c1c); animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@media (max-height: 760px) { .war-row { min-height: 130px; } .war-row .pc:not(.mini) { width: 92px; height: 128px; } .war-row .pc:not(.mini) .pc-mid { font-size: 42px; } }
