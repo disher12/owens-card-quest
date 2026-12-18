@@ -6,15 +6,15 @@ function cardEnd(id, result, lines, again) {
   const pay = GAME_PAY[id], st = gameState(id), p = gp();
   let got = 0;
   if (result === "win") { got = payBucks(pay.win, id); st.wins = (st.wins || 0) + 1; confetti(200, "#ffc531"); fanfare(6); }
-  else if (result === "tie") payTickets(pay.cost); // a tie gives the ticket back
+  else if (result === "tie" && pay.cost) payTickets(pay.cost); // a tie gives the ticket back
   else beep(150, 0.4, "sawtooth", 0.05);
   persist();
-  const [ico, head] = { win: ["🏆", "YOU WIN!"], lose: ["🤖", "The computer wins this time"], tie: ["🤝", "It's a tie! Your ticket is back."] }[result];
+  const [ico, head] = { win: ["🏆", "YOU WIN!"], lose: ["🤖", "The computer wins this time"], tie: ["🤝", pay.cost ? "It's a tie! Your ticket is back." : "It's a tie!"] }[result];
   gsBody(`<div class="gs-intro"><div class="gs-big-ico">${ico}</div><h2>${head}</h2>
     ${lines.map((l) => `<p>${l}</p>`).join("")}
     ${got ? `<div class="gs-chips big"><span>${coin} +${fmt(got)}</span></div>` : ""}
     <p class="muted">You've won ${st.wins || 0} of ${st.plays} games · You have 🎟️ ${p.tickets}</p>
-    <div class="btn-row center"><button class="btn big" id="ar-again" ${p.tickets < pay.cost ? "disabled" : ""}>${p.tickets < pay.cost ? "Out of tickets" : `Play again (🎟️ ${pay.cost})`}</button><button class="btn btn-ghost" id="ar-done">Done</button></div></div>`);
+    <div class="btn-row center"><button class="btn big" id="ar-again" ${p.tickets < pay.cost ? "disabled" : ""}>${p.tickets < pay.cost ? "Out of tickets" : pay.cost ? `Play again (🎟️ ${pay.cost})` : "Play again"}</button><button class="btn btn-ghost" id="ar-done">Done</button></div></div>`);
   $("ar-again").onclick = again;
   $("ar-done").onclick = closeGameScreen;
 }
@@ -27,7 +27,7 @@ function playWar() {
   const val = (c) => (c.r === 0 ? 14 : c.r + 1); // Aces are high in War
   const deck = freshDeck();
   GS = { me: deck.slice(0, 26), cpu: deck.slice(26), myWon: 0, cpuWon: 0 };
-  openGameScreen("⚔️ War", () => GS.done || confirm("Quit? Your ticket is already used."));
+  openGameScreen("⚔️ War", () => GS.done || confirm("Quit this game?"));
   const draw = (mine, theirs, msg) => {
     gsStatus(`<span>You ${GS.myWon}</span><span>🤖 ${GS.cpuWon}</span><span>🂠 ${GS.me.length} left</span>`);
     gsBody(`<div class="war">
@@ -77,7 +77,7 @@ function playMemoryMatch() {
   const ids = [...new Set(gp().cards.slice().sort((a, b) => b.value - a.value).map((c) => c.playerId))].slice(0, MM_PAIRS);
   while (ids.length < MM_PAIRS) { const id = ri(0, LEAGUE.players.length - 1); if (!ids.includes(id)) ids.push(id); }
   GS = { tiles: shuffle([...ids, ...ids]).map((pid) => ({ pid, open: false, gone: false, who: "" })), flipped: [], turn: "me", busy: false, me: 0, cpu: 0, mem: new Map() };
-  openGameScreen("🧠 Memory Match", () => GS.done || confirm("Quit? Your ticket is already used."));
+  openGameScreen("🧠 Memory Match", () => GS.done || confirm("Quit this game?"));
   const see = (i) => { if (Math.random() < MM_CPU_MEMORY) GS.mem.set(i, GS.tiles[i].pid); };
   const draw = (msg) => {
     gsStatus(`<span>You ${GS.me}</span><span>🤖 ${GS.cpu}</span>`);
@@ -137,7 +137,7 @@ function playSolitaire() {
   const deck = freshDeck().map((c) => ({ ...c, up: false }));
   const tab = Array.from({ length: 7 }, (_, i) => { const col = deck.splice(0, i + 1); col[i].up = true; return col; });
   GS = { tab, stock: deck, waste: [], found: [[], [], [], []], moves: 0, t0: Date.now() };
-  openGameScreen("🂡 Solitaire", () => GS.done || confirm("Give up this game? Your ticket is already used."));
+  openGameScreen("🂡 Solitaire", () => GS.done || confirm("Give up this game?"));
   const card = (c, attrs) => c.up ? `<div class="sc ${isRed(c) ? "red" : "black"}" ${attrs}><span>${RANKS[c.r]}${SUITS[c.s][0]}</span><b>${SUITS[c.s][0]}</b></div>` : `<div class="sc back" ${attrs}></div>`;
   const slot = (inner, attrs, label = "") => `<div class="sc-slot" ${attrs}>${inner || label}</div>`;
   const canFound = (c) => GS.found[c.s].length === c.r;
@@ -233,13 +233,13 @@ function playCardBattle() {
     pool.push({ id: "loan" + pool.length, playerId: pl.id, ver: 0, loaner: true });
   }
   GS = { picks: [] };
-  openGameScreen("🏀 Card Battle", () => GS.done || !GS.started || confirm("Quit? Your ticket is already used."));
+  openGameScreen("🏀 Card Battle", () => GS.done || !GS.started || confirm("Quit this game?"));
   gsStatus("");
   gsBody(`<div class="cb">
     <div class="hl-msg">Pick 3 of your cards for your team</div>
     <div class="muted center">There are 3 rounds: Points, Rebounds and Assists. Better versions of a card get a boost (+10% for each parallel step, and a Grail is +60%).</div>
     <div class="cb-list">${pool.map((c, i) => cbRow(c, null, `data-i="${i}"`)).join("")}</div>
-    <div class="btn-row center cb-go"><button class="btn big" id="cb-go" disabled>Battle! (🎟️ ${GAME_PAY.battle.cost})</button></div>
+    <div class="btn-row center cb-go"><button class="btn big" id="cb-go" disabled>Battle!${GAME_PAY.battle.cost ? ` (🎟️ ${GAME_PAY.battle.cost})` : ""}</button></div>
   </div>`);
   $("gs-body").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => {
     const i = +b.dataset.i;

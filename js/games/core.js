@@ -28,11 +28,11 @@ const GAME_PAY = {
   memory:    { cost: 1, perLevel: 8 },                // finishing a pattern of length n pays n x 8
   wheel:     { cost: 1, one: 1000, two: 500 },        // pick 1 number (1 in 10) or 2 numbers (2 in 10)
   trivia:    { cost: 1, perRight: 10, speedBonus: 10, perfect: 100 }, // +up to 10 for speed, +100 for 10/10
-  // Card Games (cost tickets, pay only for a WIN; a tie gives the ticket back)
-  war:       { cost: 1, win: 500 },
-  memmatch:  { cost: 1, win: 500 },
-  solitaire: { cost: 1, win: 500 },
-  battle:    { cost: 1, win: 500 },
+  // Card Games: free to play, pay only for a WIN (set cost above 0 to charge tickets)
+  war:       { cost: 0, win: 500 },
+  memmatch:  { cost: 0, win: 500 },
+  solitaire: { cost: 0, win: 500 },
+  battle:    { cost: 0, win: 500 },
 };
 const SOSO_TICKETS = 2; // tickets for a so-so round (30%+ right)
 // Golden Packs (can't be bought): every GOLDEN_EVERY good rounds in each Learn & Puzzle game,
@@ -443,7 +443,7 @@ function renderGames() {
     const st = gameState(g.id);
     const pay = GAME_PAY[g.id];
     let foot;
-    if (g.kind === "Cards") foot = `<span class="gt-cost ${p.tickets < pay.cost ? "no" : ""}">🎟️ ${pay.cost} to play</span><span class="gt-pay">🏆 Win ${pay.win}</span>`;
+    if (g.kind === "Cards") foot = `<span class="gt-cost ${p.tickets < pay.cost ? "no" : ""}">${pay.cost ? `🎟️ ${pay.cost} to play` : "FREE to play"}</span><span class="gt-pay">🏆 Win ${pay.win}</span>`;
     else if (g.kind === "Arcade") foot = `<span class="gt-cost ${p.tickets < pay.cost ? "no" : ""}">🎟️ ${pay.cost} to play</span>`;
     else if (g.id === "escape") foot = `<span class="gt-cost">${escapeWeekNote()}</span>`;
     else foot = `<span class="gt-lv">Lv ${st.level}</span><span class="gt-pay">🎟️ ${pay.tickets}</span><span title="Good rounds toward a free Golden Pack">🎁 ${(st.good || 0) % GOLDEN_EVERY}/${GOLDEN_EVERY}</span>`;
@@ -466,7 +466,7 @@ function renderGames() {
     <div class="games-grid-inner">${learn.map(tile).join("")}</div>
     <h2 class="games-sec">🎮 Arcade <span class="muted">costs 🎟️, pays O-Bucks</span></h2>
     <div class="games-grid-inner">${arcade.map(tile).join("")}</div>
-    <h2 class="games-sec">🃏 Card Games <span class="muted">beat the computer, win ${coin} 500</span></h2>
+    <h2 class="games-sec">🃏 Card Games <span class="muted">free · beat the computer, win ${coin} 500</span></h2>
     <div class="games-grid-inner">${cards.map(tile).join("")}</div>`;
   $("games-grid").querySelectorAll("[data-g]").forEach((b) => b.onclick = () => launchGame(b.dataset.g));
   $("gh-band").onclick = openBandPicker;
